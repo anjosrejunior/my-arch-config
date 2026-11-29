@@ -99,7 +99,6 @@ hl.env("SDL_VIDEODRIVER", "wayland")
 hl.env("GDK_BACKEND", "wayland,x11,*")
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
-hl.env("COLOR_SCHEME", "prefer-dark")
 
 -----------------------
 ----- PERMISSIONS -----

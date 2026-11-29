@@ -129,8 +129,10 @@ ok "Zed configurado."
 
 log "Navegadores (Chrome e Zen)"
 
-step "Aplicando tema no Zen Browser..."
-sudo flatpak override --env=GTK_THEME=Materia-dark app.zen_browser.zen
+# Adwaita:dark vem no runtime do Flatpak, então sempre existe dentro da sandbox.
+# Materia-dark não é visível para o Flatpak e o GTK caía silenciosamente no tema claro.
+step "Aplicando tema escuro no Zen Browser..."
+sudo flatpak override --env=GTK_THEME=Adwaita:dark app.zen_browser.zen
 
 ok "Navegadores configurados."
 
