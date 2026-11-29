@@ -14,21 +14,25 @@
 
 log "Áudio (PipeWire)"
 
-# jack2 conflita com pipewire-jack: precisa sair antes da instalação. Usa remoção
-# normal (com checagem de dependências) para não quebrar pacotes que dependam dele.
+# jack2 conflita com pipewire-jack e ambos fornecem "jack". Não removemos o jack2 com
+# "pacman -R" antes: ele falha se qualquer pacote depender do jack2 (foi o erro do
+# checklist). Em vez disso, o próprio pacman troca o pacote na instalação: pipewire-jack
+# já satisfaz as dependências "jack", e --ask 4 aceita automaticamente o conflito.
 if pacman -Qq jack2 &>/dev/null; then
-    step "Removendo jack2 (conflita com pipewire-jack)..."
-    sudo pacman -R --noconfirm jack2 || { err "Não foi possível remover o jack2 (outro pacote depende dele). Remova-o manualmente e rode o install.sh novamente."; exit 1; }
+    step "jack2 instalado: será substituído por pipewire-jack (conflito)."
 fi
 
 step "Instalando PipeWire e ferramentas..."
-sudo pacman -S --needed --noconfirm \
+if ! sudo pacman -S --needed --noconfirm --ask 4 \
     pipewire \
     pipewire-alsa \
     pipewire-pulse \
     pipewire-jack \
     wireplumber \
-    pavucontrol
+    pavucontrol; then
+    err "Falha ao instalar o PipeWire. Se o jack2 ainda estiver instalado, veja quem depende dele com 'pacman -Qi jack2' (campo 'Required By'), remova ou troque esse pacote e rode o install.sh novamente."
+    exit 1
+fi
 
 step "Instalando controle de brilho e de mídia (teclas do Hyprland)..."
 sudo pacman -S --needed --noconfirm brightnessctl playerctl
