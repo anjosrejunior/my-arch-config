@@ -14,8 +14,12 @@
 
 log "Áudio (PipeWire)"
 
-step "Removendo conflitos antigos de áudio..."
-sudo pacman -Rdd --noconfirm jack2 2>/dev/null || true
+# jack2 conflita com pipewire-jack: precisa sair antes da instalação. Usa remoção
+# normal (com checagem de dependências) para não quebrar pacotes que dependam dele.
+if pacman -Qq jack2 &>/dev/null; then
+    step "Removendo jack2 (conflita com pipewire-jack)..."
+    sudo pacman -R --noconfirm jack2 || { err "Não foi possível remover o jack2 (outro pacote depende dele). Remova-o manualmente e rode o install.sh novamente."; exit 1; }
+fi
 
 step "Instalando PipeWire e ferramentas..."
 sudo pacman -S --needed --noconfirm \
