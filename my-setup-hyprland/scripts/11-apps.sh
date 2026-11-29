@@ -29,19 +29,25 @@ FLATPAKS=(
     com.google.Chrome
 )
 
-# Checa se há conexão com a internet e alcance ao Flathub
+# Limites de tentativas: evitam loop infinito (ICMP pode ser bloqueado e erros não-rede
+# do flatpak não se resolvem sozinhos).
+FLATPAK_MAX_TRIES=5
+NETWORK_MAX_TRIES=12   # 12 x 10s = 2 minutos
+
+# Checa conexão com o Flathub via HTTPS (ping é bloqueado em algumas redes)
 check_network() {
-    step "Verificando conexão com a internet e Flathub..."
-    while true; do
-        # Testa DNS público (Cloudflare) e resolução de nome do Flathub
-        if ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1 && ping -c 1 -W 2 flathub.org >/dev/null 2>&1; then
-            ok "Conexão com a rede estabelecida!"
-            break
-        else
-            warn "Sem conexão com a internet ou Flathub inacessível. Aguardando 10 segundos..."
-            sleep 10
+    step "Verificando conexão com o Flathub..."
+    local tentativa
+    for tentativa in $(seq 1 "$NETWORK_MAX_TRIES"); do
+        if curl -fsS -m 10 -o /dev/null https://dl.flathub.org/repo/flathub.flatpakrepo; then
+            ok "Conexão com o Flathub estabelecida!"
+            return 0
         fi
+        warn "Flathub inacessível (tentativa $tentativa/$NETWORK_MAX_TRIES). Aguardando 10 segundos..."
+        sleep 10
     done
+    err "Flathub inacessível após $NETWORK_MAX_TRIES tentativas. Verifique a rede e rode o install.sh novamente."
+    return 1
 }
 
 # Checa se há espaço livre em disco (Mínimo de 5GB livres na / ou no /var)
@@ -62,34 +68,32 @@ check_disk_space() {
 }
 
 # Executa as checagens preventivas
-check_network
+check_network || { err "Instalação dos Flatpaks abortada: sem acesso ao Flathub."; exit 1; }
 
 if ! check_disk_space; then
     warn "Instalação abortada para evitar falhas por falta de espaço em disco."
     exit 1
 fi
 
-# Loop de download tolerante a falhas e timeouts de rede
+# Retenta a instalação em bulk (o flatpak retoma de onde parou), com limite de tentativas
 step "Iniciando a instalação dos pacotes Flatpak..."
 attempt=1
 
-while true; do
-    echo "Baixando pacotes (Tentativa $attempt)..."
-
-    if flatpak install --assumeyes flathub "${FLATPAKS[@]}"; then
-        ok "Todos os aplicativos Flatpak foram instalados com sucesso!"
-        break
+until flatpak install --assumeyes flathub "${FLATPAKS[@]}"; do
+    if [ "$attempt" -ge "$FLATPAK_MAX_TRIES" ]; then
+        err "Falha ao instalar os Flatpaks após $FLATPAK_MAX_TRIES tentativas. Verifique os IDs e a rede e rode o install.sh novamente."
+        exit 1
     fi
 
-    warn "Ocorreu um timeout ou desconexão temporária."
-
-    # Valida a rede antes de reiniciar a tentativa
-    check_network
+    warn "Falha na instalação dos Flatpaks (tentativa $attempt/$FLATPAK_MAX_TRIES)."
+    check_network || exit 1
 
     attempt=$((attempt + 1))
-    echo "Reiniciando download de onde parou em 5 segundos..."
+    echo "Reiniciando a instalação de onde parou em 5 segundos..."
     sleep 5
 done
+
+ok "Todos os aplicativos Flatpak foram instalados com sucesso!"
 
 # ####################################################################################
 # ///// CONFIGURAÇÃO PÓS-INSTALAÇÃO DOS FLATPAKS
