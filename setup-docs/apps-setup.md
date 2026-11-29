@@ -7,14 +7,6 @@ sudo flatpak override --env=GTK_THEME=Materia-dark app.
 zen_browser.zen
 ```
 
-## Configurar uma pasta válida para o navegador compartilhar com 
-
-o sistema
-```bash
-sudo flatpak override --filesystem=/home/NOME-DO-USUÁRIO/flatpaks-share 
-app.zen_browser.zen
-```
-
 # Google Chrome
 
 Apenas faça o download:

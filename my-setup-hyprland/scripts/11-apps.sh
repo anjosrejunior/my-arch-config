@@ -129,12 +129,8 @@ ok "Zed configurado."
 
 log "Navegadores (Chrome e Zen)"
 
-step "Aplicando permissões e tema no Zen Browser e Chrome..."
-SHARED_DIR="$HOME/flatpaks-share"
-mkdir -p "$SHARED_DIR"
+step "Aplicando tema no Zen Browser..."
 sudo flatpak override --env=GTK_THEME=Materia-dark app.zen_browser.zen
-sudo flatpak override --filesystem="$SHARED_DIR" app.zen_browser.zen
-sudo flatpak override --filesystem="$SHARED_DIR" com.google.Chrome
 
 ok "Navegadores configurados."
 
