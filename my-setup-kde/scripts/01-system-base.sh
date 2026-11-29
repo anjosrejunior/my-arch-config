@@ -16,7 +16,30 @@
 log "Atualização do Sistema e Pacotes Base"
 
 step "Atualizando lista de mirrors (Brasil)..."
-curl -s "https://archlinux.org/mirrorlist/?country=BR&protocol=https&use_mirror_status=on" | sed 's/^#Server/Server/' | sudo tee /etc/pacman.d/mirrorlist > /dev/null
+# Baixa para um arquivo temporário e só substitui o mirrorlist se o resultado for válido.
+MIRROR_TMP="$(mktemp)"
+if curl -fsS --max-time 30 "https://archlinux.org/mirrorlist/?country=BR&protocol=https&use_mirror_status=on" \
+    | sed 's/^#Server/Server/' > "$MIRROR_TMP" && grep -q '^Server' "$MIRROR_TMP"; then
+    sudo install -m 644 "$MIRROR_TMP" /etc/pacman.d/mirrorlist
+    ok "Lista de mirrors atualizada."
+else
+    warn "Não foi possível baixar a lista de mirrors. Mantendo a lista atual em /etc/pacman.d/mirrorlist."
+fi
+rm -f "$MIRROR_TMP"
+
+step "Habilitando o repositório multilib (necessário para lib32-mesa e drivers NVIDIA 32 bits)..."
+if grep -q '^\[multilib\]' /etc/pacman.conf; then
+    ok "multilib já estava habilitado."
+else
+    sudo cp /etc/pacman.conf "/etc/pacman.conf.bak.$(date +%s)"
+    sudo sed -i 's/^#\[multilib\]/[multilib]/; /^\[multilib\]/{n;s/^#Include/Include/}' /etc/pacman.conf
+    if grep -q '^\[multilib\]' /etc/pacman.conf && grep -A1 '^\[multilib\]' /etc/pacman.conf | grep -q '^Include'; then
+        ok "multilib habilitado em /etc/pacman.conf."
+    else
+        err "Não foi possível habilitar o multilib em /etc/pacman.conf. Habilite manualmente e rode o install.sh novamente."
+        exit 1
+    fi
+fi
 
 step "Atualizando o sistema e bases de dados..."
 sudo pacman -Syyu --noconfirm

@@ -81,11 +81,7 @@ log "GNOME Keyring"
 step "Instalando GNOME Keyring e libsecret..."
 sudo pacman -S --needed --noconfirm gnome-keyring libsecret
 
-log "GNOME Keyring"
-
 step "Ativando Sockets do Gnome-Keyring no Systemd (Global)..."
 systemctl --global enable gnome-keyring-daemon.socket
 
 ok "GNOME Keyring ativado com sucesso."
-
-ok "GNOME Keyring instalado."

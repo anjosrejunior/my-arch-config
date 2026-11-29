@@ -36,16 +36,19 @@ ok "Hyprland e dependências instalados."
 log "Headers do kernel"
 
 step "Instalando headers dos kernels instalados..."
-HEADERS_PKGS=(linux-headers)
-for kernel in linux-lts linux-zen linux-hardened; do
+HEADERS_PKGS=()
+for kernel in linux linux-lts linux-zen linux-hardened; do
     if pacman -Q "$kernel" &>/dev/null; then
         HEADERS_PKGS+=("${kernel}-headers")
     fi
 done
 
-sudo pacman -S --needed --noconfirm "${HEADERS_PKGS[@]}"
-
-ok "Headers instalados: ${HEADERS_PKGS[*]}"
+if [ "${#HEADERS_PKGS[@]}" -eq 0 ]; then
+    warn "Nenhum kernel conhecido (linux, linux-lts, linux-zen, linux-hardened) encontrado; headers não instalados."
+else
+    sudo pacman -S --needed --noconfirm "${HEADERS_PKGS[@]}"
+    ok "Headers instalados: ${HEADERS_PKGS[*]}"
+fi
 
 # ####################################################################################
 # ///// AGENTE DE POLKIT (HYPRPOLKITAGENT)
