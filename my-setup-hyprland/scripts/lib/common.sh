@@ -51,6 +51,8 @@ SECTION_ISSUES=()
 TOTAL_OK=0
 TOTAL_WARN=0
 TOTAL_ERR=0
+# Marca se o rodapé já foi gravado (evita duplicar o resumo no checklist).
+_CHECKLIST_FINISHED=0
 
 # Escreve o cabeçalho do checklist imediatamente.
 {
@@ -81,7 +83,10 @@ flush_section() {
 }
 
 # Finaliza o checklist escrevendo o rodapé com resumo e timestamp.
+# Idempotente: pode ser chamada explicitamente e também pelos traps; só grava uma vez.
 finish_checklist() {
+    [ "$_CHECKLIST_FINISHED" -eq 0 ] || return 0
+    _CHECKLIST_FINISHED=1
     flush_section
     {
         printf '\n==========================================\n'
@@ -101,11 +106,6 @@ cleanup() {
         kill -- "$SUDO_REFRESH_PID" 2>/dev/null || true
     fi
 }
-_CHECKLIST_FINISHED=0
-finish_checklist_safe() {
-    [ "$_CHECKLIST_FINISHED" -eq 0 ] || return 0
-    _CHECKLIST_FINISHED=1
-    finish_checklist
-}
-trap 'cleanup; finish_checklist_safe' EXIT INT TERM
-trap 'flush_section; err "Falha na linha $LINENO (comando: $BASH_COMMAND)"; finish_checklist_safe' ERR
+trap 'cleanup; finish_checklist' EXIT INT TERM
+# Não chamar flush_section antes do err: ela gravaria a seção como [OK] e o erro se perderia.
+trap 'err "Falha na linha $LINENO (comando: $BASH_COMMAND)"; finish_checklist' ERR
