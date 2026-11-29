@@ -4,7 +4,8 @@
 # ####################################################################################
 # Pós-instalação: ativa no Systemd os serviços de usuário que dependem de uma
 # sessão gráfica ativa (PipeWire, OBS Loopback, Obsidian Sync e agente de polkit),
-# configura o rclone (remoto mydrive) e cria a chave SSH do GitHub.
+# aplica o tema escuro (gsettings), configura o rclone (remoto mydrive) e cria a
+# chave SSH do GitHub.
 # A VPN WireGuard não é configurada aqui: use o vpn-setup.sh, quando tiver o .conf.
 # Execute APÓS o primeiro login gráfico (os comandos usam systemctl --user).
 # Os comandos de instalação dos pacotes continuam no install.sh; aqui ficam
@@ -90,6 +91,23 @@ step "Ativando serviço no Systemd..."
 systemctl --user enable --now hyprpolkitagent.service || warn "Não foi possível ativar hyprpolkitagent.service."
 
 ok "hyprpolkitagent ativado."
+
+# ####################################################################################
+# ///// TEMA ESCURO (GSETTINGS)
+# ####################################################################################
+# Precisa da sessão D-Bus gráfica, por isso fica aqui e não no install.sh.
+
+log "Tema escuro (gsettings)"
+
+if command -v gsettings &>/dev/null; then
+    gsettings set org.gnome.desktop.interface gtk-theme 'Materia-dark' || warn "Falha ao definir gtk-theme."
+    gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' || warn "Falha ao definir color-scheme."
+    gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' || warn "Falha ao definir icon-theme."
+    gsettings set org.gnome.desktop.interface cursor-theme 'breeze_cursors' || warn "Falha ao definir cursor-theme."
+    ok "Tema escuro aplicado."
+else
+    warn "gsettings não encontrado; tema não aplicado."
+fi
 
 # ####################################################################################
 # ///// RCLONE (REMOTO MYDRIVE)
