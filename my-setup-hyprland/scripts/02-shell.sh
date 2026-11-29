@@ -70,10 +70,13 @@ step "Criando a pasta ~/.config e configurando o Starship..."
 
 # Garante que o diretório ~/.config existe
 mkdir -p ~/.config
+STARSHIP_CFG="$HOME/.config/starship.toml"
 
-# Verifica se o arquivo já possui a configuração do scan_timeout
-if ! grep -q "scan_timeout" ~/.config/starship.toml 2>/dev/null; then
-    cat >> ~/.config/starship.toml << 'EOF'
+# Chaves de nível raiz precisam vir ANTES de qualquer [tabela]. Por isso são gravadas
+# no início do arquivo: anexar ao fim faria a chave cair na última tabela existente.
+if ! grep -q "scan_timeout" "$STARSHIP_CFG" 2>/dev/null; then
+    STARSHIP_TMP="$(mktemp)"
+    cat > "$STARSHIP_TMP" << 'EOF'
 # Aumenta o tempo limite de varredura para máquinas mais antigas
 scan_timeout = 500
 command_timeout = 500
@@ -82,7 +85,13 @@ command_timeout = 500
 # [git_status]
 # untracked = false
 # modified = false
+
 EOF
+    if [ -f "$STARSHIP_CFG" ]; then
+        cat "$STARSHIP_CFG" >> "$STARSHIP_TMP"
+    fi
+    install -m 644 "$STARSHIP_TMP" "$STARSHIP_CFG"
+    rm -f "$STARSHIP_TMP"
     ok "Configurações do Starship salvas em ~/.config/starship.toml."
 else
     ok "~/.config/starship.toml já está configurado."
