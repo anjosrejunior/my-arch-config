@@ -3,9 +3,13 @@
 ## Tema da Dark
 
 ```bash
-sudo flatpak override --env=GTK_THEME=Materia-dark app.
-zen_browser.zen
+sudo flatpak override --env=GTK_THEME=Adwaita:dark app.zen_browser.zen
 ```
+
+Materia-dark não funciona dentro do Flatpak (o tema do host não fica visível
+na sandbox), então o Zen usa o Adwaita:dark, que vem no runtime.
+Para o escuro completo, também rode o `post-install.sh` (define `color-scheme`
+como `prefer-dark` no gsettings, que o Zen lê pelo portal).
 
 # Google Chrome
 
