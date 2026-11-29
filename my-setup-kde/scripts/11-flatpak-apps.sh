@@ -113,20 +113,6 @@ fi
 ok "Zed configurado."
 
 # ####################################################################################
-# ///// NAVEGADORES
-# ####################################################################################
-
-log "Navegadores (Zen e Chrome)"
-
-step "Aplicando permissões de pasta compartilhada no Zen Browser e Chrome..."
-SHARED_DIR="$HOME/flatpaks-share"
-mkdir -p "$SHARED_DIR"
-sudo flatpak override --filesystem="$SHARED_DIR" app.zen_browser.zen
-sudo flatpak override --filesystem="$SHARED_DIR" com.google.Chrome
-
-ok "Navegadores configurados."
-
-# ####################################################################################
 # ///// ANKI
 # ####################################################################################
 
