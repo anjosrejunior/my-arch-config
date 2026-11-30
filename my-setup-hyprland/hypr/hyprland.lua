@@ -50,7 +50,7 @@ local fileManager = "thunar"
 local menu = "rofi -show drun"
 local browser = "flatpak run app.zen_browser.zen"
 local obsidian = "flatpak run md.obsidian.Obsidian"
-local zedcode = "zeditor"
+local zedcode = "flatpak run dev.zed.Zed"
 
 -------------------
 ---- AUTOSTART ----
