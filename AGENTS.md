@@ -26,8 +26,8 @@
 - Keep comments and user-facing messages in Portuguese (pt-BR), matching the existing scripts.
 - Anything needing a graphical user session (`systemctl --user`, `gsettings`) belongs in `post-install.sh`, not `install.sh`.
 - Repo-to-install naming convention: source scripts keep `.sh`, but installed commands drop it into `~/.local/bin` (e.g. `obs-v4l2loopback.sh` -> `obs-v4l2loopback`, `sync-obsidian.sh` -> `sync-obsidian`). The `ExecStart=` paths in the service files rely on the installed names.
-- `10-dev.sh` (Hyprland) and `10-dev-tools.sh` (KDE) pin NVM and UV versions **and SHA-256 checksums**; bump the version and checksum together or installs abort.
-- The GitHub SSH key setup lives in `my-setup-hyprland/post-install.sh` (it used to be a separate `post-install/config-git-ssh-key.sh`, now removed). It prompts for a passphrase and reads the Git e-mail from `git config`, so it only works after `04-git.sh` ran or with a Git e-mail already configured.
+- `23-dev-tools.sh` (Hyprland) and `10-dev-tools.sh` (KDE) pin NVM and UV versions **and SHA-256 checksums**; bump the version and checksum together or installs abort.
+- The GitHub SSH key setup lives in `my-setup-hyprland/post-install.sh` (it used to be a separate `post-install/config-git-ssh-key.sh`, now removed). It prompts for a passphrase and reads the Git e-mail from `git config`, so it only works after `05-git-aur.sh` ran or with a Git e-mail already configured.
 
 ### Shared files across variants
 
@@ -36,8 +36,8 @@ Configuration identical in both variants lives once in `common/` at the repo roo
 Keep these in sync unless a variant-specific difference is intentional:
 
 - `scripts/lib/common.sh` (exact copy in both variants, including the `COMMON_DIR` line).
-- `scripts/10-dev.sh` / `10-dev-tools.sh` versions and SHA-256 checksums.
-- The ZSH/Starship block in `02-shell.sh` (Hyprland) and `02-zsh-starship.sh` (KDE).
+- `scripts/23-dev-tools.sh` (Hyprland) / `10-dev-tools.sh` (KDE) versions and SHA-256 checksums.
+- The ZSH/Starship block in `02-zsh-starship.sh` (Hyprland and KDE).
 
 Intentional KDE differences:
 
@@ -48,10 +48,11 @@ Intentional KDE differences:
 
 ## my-setup-hyprland (Arch + Hyprland)
 
-- Full installation: scripts `00` through `11`.
-- Hyprland uses the Lua config (`hyprland.lua`), not `hyprland.conf`. `06-display.sh` copies `hyprland-1050ti.lua` when `NVIDIA_CHOICE=1050ti`; keep both variants in sync (currently they differ only by the NVIDIA env block).
-- `06-display.sh` installs Hyprland, NVIDIA drivers, UWSM and greetd/tuigreet.
-- Includes Waybar, Rofi, Hyprpaper, Materia-dark, GNOME Keyring, UFW and NetworkManager.
+- Full installation: scripts `00` through `24`, one responsibility per script, named `NN-responsibility.sh` (same convention as KDE). Numbers keep the execution order.
+- Hyprland uses the Lua config (`hyprland.lua`), not `hyprland.conf`. `07-hyprland-session.sh` installs Hyprland and UWSM; `08-nvidia-drivers.sh` copies `hyprland-1050ti.lua` when `NVIDIA_CHOICE=1050ti`; keep both variants in sync (currently they differ only by the NVIDIA env block).
+- `08-nvidia-drivers.sh` installs the NVIDIA drivers; `09-login-greetd.sh` sets up greetd/tuigreet; `10-lock-screen.sh` sets up hyprlock/hypridle.
+- `11-waybar-rofi.sh` and `12-dunst.sh` deploy their configs (`waybar/`, `rofi/`, `dunst/dunstrc`). The Dunst style (dark background, yellow details, thin rounded frame) lives in `dunst/dunstrc`, not in the script.
+- Includes Waybar, Rofi, Dunst, Hyprpaper, Materia-dark, GNOME Keyring, UFW and NetworkManager.
 
 ## my-setup-kde (Arch + KDE Plasma)
 
@@ -59,7 +60,7 @@ Intentional KDE differences:
 - There are intentionally no `03-network.sh` or `07-desktop.sh` scripts; do not renumber the existing scripts to fill the gaps.
 - No Hyprland, Waybar, Rofi, Hyprpaper, greetd, UWSM, wallpaper, Materia-dark or `gsettings` theme setup. The only theme setup is Breeze Dark via `plasma-apply-colorscheme`/`plasma-apply-lookandfeel` in `post-install.sh`.
 - Uses KDE-native tools (Dolphin, Ark, plasma-pa, Spectacle) for file management, archives, audio and screenshots. `kitty` is installed as the terminal.
-- KDE script names are descriptive after the number (`02-zsh-starship.sh`, `06-graphics-drivers.sh`, `11-flatpak-apps.sh`, ...); the numbers keep the order. Hyprland keeps the short names.
+- KDE script names are descriptive after the number (`02-zsh-starship.sh`, `06-graphics-drivers.sh`, `11-flatpak-apps.sh`, ...); the numbers keep the order. Hyprland uses the same descriptive style.
 - `01-system-base.sh` installs FUSE 2/3 and GTK 3 for compatibility with programs that still need them.
 - `06-graphics-drivers.sh` handles only the optional NVIDIA 1050ti drivers:
   - installs headers for the kernels present;
@@ -79,7 +80,7 @@ Intentional KDE differences:
 ## Layout
 
 - `common/` — configs shared by both variants: `zed/settings.json`, `obs/obs-v4l2loopback.sh`, `obsidian-rclone/sync-obsidian.sh`.
-- `my-setup-hyprland/` — Hyprland installer plus deployed configs (`hypr/`, `waybar/`, `rofi/`, `greetd/`, service files).
+- `my-setup-hyprland/` — Hyprland installer plus deployed configs (`hypr/`, `waybar/`, `rofi/`, `dunst/`, `greetd/`, service files).
 - `my-setup-kde/` — KDE installer plus `scripts/`, `scripts/lib/common.sh`, `obs/` and `obsidian-rclone/` (service files only), `install.sh`, `post-install.sh`, `verify-services.sh`.
 - `setup-docs/` — per-topic manual setup notes (pacman, NVIDIA, greetd, secure boot, etc.).
 - `scripts/` — one-off helper scripts, separate from the installers.

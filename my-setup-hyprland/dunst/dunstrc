@@ -1,0 +1,47 @@
+# ####################################################################################
+# ///// DUNST — NOTIFICAÇÕES
+# ####################################################################################
+# Tema escuro do Hyprland: fundo preto/cinza escuro, bordas finas e levemente
+# arredondadas, com detalhes em amarelo (#f7d83b). Copiado para ~/.config/dunst/
+# pelo scripts/12-dunst.sh. Para aplicar mudanças com o dunst já rodando: dunstctl reload
+
+[global]
+    width = 360
+    height = 160
+    origin = top-right
+    offset = 16x16
+    notification_limit = 5
+    gap_size = 8
+
+    font = JetBrainsMono Nerd Font 10
+    format = "<span foreground='#f7d83b'><b>%s</b></span>\n%b"
+
+    corner_radius = 2
+    frame_width = 1
+    frame_color = "#f7d83b"
+    separator_color = frame
+
+    padding = 12
+    horizontal_padding = 14
+    icon_position = left
+    max_icon_size = 48
+
+    background = "#111111"
+    foreground = "#d9d9d9"
+
+[urgency_low]
+    background = "#000000"
+    foreground = "#a8a8a8"
+    frame_color = "#595959"
+
+[urgency_normal]
+    background = "#111111"
+    foreground = "#d9d9d9"
+    frame_color = "#f7d83b"
+    highlight = "#f7d83b"
+
+[urgency_critical]
+    background = "#111111"
+    foreground = "#ffffff"
+    frame_color = "#f7d83b"
+    highlight = "#f7d83b"

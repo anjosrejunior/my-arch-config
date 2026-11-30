@@ -1,8 +1,7 @@
 # ####################################################################################
-# ///// ÁREA DE TRABALHO — INSTALL ARCH LINUX
+# ///// BARRA E MENU (WAYBAR + ROFI) — INSTALL ARCH LINUX
 # ####################################################################################
-# Origem: my-setup/bootstrap.sh (blocos "WAYBAR", "ROFI", "DARK THEME" e
-# "WALLPAPER").
+# Origem: my-setup/bootstrap.sh (blocos "WAYBAR" e "ROFI").
 # ####################################################################################
 
 # Garante a biblioteca comum carregada (permite execução isolada do script).
@@ -104,93 +103,3 @@ else
 fi
 
 ok "Rofi configurado."
-
-# ####################################################################################
-# ///// NOTIFICAÇÕES (DUNST)
-# ####################################################################################
-# O daemon é iniciado pelo hyprland.lua (autostart). O libnotify fornece o notify-send,
-# usado pela captura de tela e pelo menu de VPN.
-
-log "Notificações (Dunst)"
-
-step "Instalando dunst e libnotify..."
-sudo pacman -S --needed --noconfirm dunst libnotify
-
-ok "Dunst configurado."
-
-# ####################################################################################
-# ///// TERMINAL PADRÃO DO SISTEMA (KITTY)
-# ####################################################################################
-# Apps que abrem um terminal sozinhos (ex.: micro ao abrir .txt pelo gerenciador de
-# arquivos, via GIO) usam o xdg-terminal-exec. A variável $terminal do hyprland.lua
-# vale só para os atalhos do compositor, por isso não basta para isso.
-# O kitty já foi instalado no 06-display.sh.
-
-log "Terminal padrão (xdg-terminal-exec + kitty)"
-
-step "Instalando xdg-terminal-exec..."
-sudo pacman -S --needed --noconfirm xdg-terminal-exec
-
-step "Definindo o kitty como terminal padrão..."
-mkdir -p "$HOME/.config"
-printf '%s\n' kitty.desktop > "$HOME/.config/xdg-terminals.list"
-ok "kitty definido em $HOME/.config/xdg-terminals.list"
-
-# Fallback: algumas versões do GLib procuram o programa x-terminal-emulator.
-step "Criando fallback x-terminal-emulator..."
-if sudo ln -sf /usr/bin/kitty /usr/local/bin/x-terminal-emulator; then
-    ok "x-terminal-emulator apontando para kitty."
-else
-    warn "Não foi possível criar /usr/local/bin/x-terminal-emulator."
-fi
-
-ok "Terminal padrão configurado."
-
-# ####################################################################################
-# ///// DARK THEME
-# ####################################################################################
-
-log "Tema Escuro (Dark Theme)"
-
-step "Instalando pacotes de tema..."
-sudo pacman -S --needed --noconfirm materia-gtk-theme qt5ct qt6ct kvantum papirus-icon-theme breeze-cursors
-
-# A aplicação do tema via gsettings fica no post-install.sh: exige a sessão D-Bus gráfica.
-
-if [ ! -d /usr/share/icons/breeze_cursors ]; then
-    warn "Diretório /usr/share/icons/breeze_cursors não encontrado. Confira o nome real do tema com: ls /usr/share/icons | grep -i breeze (e ajuste XCURSOR_THEME no hyprland.lua)."
-fi
-
-ok "Pacotes de tema instalados (o tema é aplicado no post-install.sh)."
-
-# ####################################################################################
-# ///// WALLPAPER
-# ####################################################################################
-
-log "Wallpaper (Hyprpaper)"
-
-step "Instalando hyprpaper..."
-sudo pacman -S --needed --noconfirm hyprpaper
-
-step "Criando diretórios..."
-mkdir -p "$HOME/wallpapers"
-mkdir -p "$HOME/.config/hypr"
-
-if [ -f "$SCRIPT_DIR/wallpaper.jpg" ]; then
-    cp "$SCRIPT_DIR/wallpaper.jpg" "$HOME/wallpapers/wallpaper.jpg"
-    ok "wallpaper.jpg copiado para $HOME/wallpapers/"
-else
-    warn "wallpaper.jpg não encontrado em $SCRIPT_DIR/"
-fi
-
-step "Copiando configuração do hyprpaper..."
-HYPRPAPER_SRC="$SCRIPT_DIR/hypr/hyprpaper.conf"
-HYPRPAPER_DST="$HOME/.config/hypr/hyprpaper.conf"
-if [ -f "$HYPRPAPER_SRC" ]; then
-    cp "$HYPRPAPER_SRC" "$HYPRPAPER_DST"
-    ok "hyprpaper.conf copiado para $HYPRPAPER_DST"
-else
-    warn "hyprpaper.conf não encontrado em $HYPRPAPER_SRC"
-fi
-
-ok "Wallpaper configurado."
