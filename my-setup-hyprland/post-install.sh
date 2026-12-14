@@ -4,8 +4,8 @@
 # ####################################################################################
 # Pós-instalação: ativa no Systemd os serviços de usuário que dependem de uma
 # sessão gráfica ativa (PipeWire, OBS Loopback, Obsidian Sync e agente de polkit),
-# aplica o tema escuro (gsettings), configura o rclone (remoto mydrive) e cria a
-# chave SSH do GitHub.
+# aplica o tema escuro (gsettings), configura o rclone (remoto mydrive), cria a
+# chave SSH do GitHub e a carrega no ssh-agent (passphrase pedida uma vez por boot).
 # A VPN WireGuard não é configurada aqui: use o vpn-setup.sh, quando tiver o .conf.
 # Execute APÓS o primeiro login gráfico (os comandos usam systemctl --user).
 # Os comandos de instalação dos pacotes continuam no install.sh; aqui ficam
@@ -160,8 +160,23 @@ PUBLIC_KEY_TXT="$HOME/chave_publica_github.txt"
 mkdir -p "$SSH_DIR"
 chmod 700 "$SSH_DIR"
 
+# Agente SSH: mantém a chave destravada na memória, então a passphrase é pedida uma só vez
+# por boot. O ~/.ssh/config já tem "AddKeysToAgent yes" e o .zshrc aponta SSH_AUTH_SOCK
+# para este mesmo socket. Precisa de sessão de usuário, por isso fica aqui.
+step "Ativando o agente SSH (ssh-agent)..."
+systemctl --user enable --now ssh-agent.service || warn "Não foi possível ativar ssh-agent.service."
+export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/ssh-agent.socket"
+
 if [ -f "$SSH_KEY" ]; then
     ok "Chave SSH já existe em $SSH_KEY. Geração pulada."
+
+    # Chave existente: carrega no agente só se ainda não estiver lá (pede a passphrase uma vez).
+    if ssh-add -l 2>/dev/null | grep -qF "$(ssh-keygen -lf "${SSH_KEY}.pub" | awk '{print $2}')"; then
+        ok "Chave já carregada no ssh-agent."
+    else
+        step "Carregando a chave no ssh-agent (vai pedir a passphrase uma vez)..."
+        ssh-add "$SSH_KEY" || warn "Não foi possível carregar a chave no ssh-agent."
+    fi
 else
     # Comentário da chave: e-mail do Git (o install.sh não é executado aqui, então lê do git config).
     KEY_COMMENT="$(git config --global user.email || true)"
@@ -177,6 +192,22 @@ else
     done
 
     ssh-keygen -t ed25519 -C "$KEY_COMMENT" -f "$SSH_KEY" -N "$SSH_PASSPHRASE" > /dev/null
+
+    # Carrega a chave no agente reaproveitando a passphrase digitada acima (sem pedir de novo).
+    # O SSH_ASKPASS entrega a passphrase via variável de ambiente; o arquivo temporário é removido logo em seguida.
+    ASKPASS_TMP="$(mktemp)"
+    cat > "$ASKPASS_TMP" << 'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$SSH_PASSPHRASE"
+EOF
+    chmod 700 "$ASKPASS_TMP"
+    if SSH_PASSPHRASE="$SSH_PASSPHRASE" SSH_ASKPASS="$ASKPASS_TMP" SSH_ASKPASS_REQUIRE=force \
+        ssh-add "$SSH_KEY" < /dev/null; then
+        ok "Chave carregada no ssh-agent; a passphrase não será pedida de novo nesta sessão."
+    else
+        warn "Não foi possível carregar a chave no ssh-agent; ela será pedida no primeiro uso."
+    fi
+    rm -f "$ASKPASS_TMP"
     unset SSH_PASSPHRASE
     chmod 600 "$SSH_KEY"
     chmod 644 "${SSH_KEY}.pub"
