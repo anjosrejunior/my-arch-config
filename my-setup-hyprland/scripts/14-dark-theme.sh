@@ -16,6 +16,24 @@ log "Tema Escuro (Dark Theme)"
 step "Instalando pacotes de tema..."
 sudo pacman -S --needed --noconfirm materia-gtk-theme qt5ct qt6ct kvantum papirus-icon-theme breeze-cursors
 
+# As pastas do Papirus vêm na cor padrão do pacote (azul). Trocamos para amarelo no Papirus-Dark.
+# O papirus-folders não está nos repositórios oficiais: instalamos pelo AUR (yay), versão estável.
+if ! command -v papirus-folders &>/dev/null; then
+    if command -v yay &>/dev/null; then
+        step "Instalando papirus-folders (AUR)..."
+        yay -S --needed --noconfirm papirus-folders || warn "Falha ao instalar papirus-folders pelo yay."
+    else
+        warn "yay não encontrado; não foi possível instalar papirus-folders."
+    fi
+fi
+
+# O papirus-folders altera /usr/share/icons, por isso usa sudo.
+if command -v papirus-folders &>/dev/null; then
+    sudo papirus-folders -C yellow --theme Papirus-Dark || warn "Falha ao definir pastas amarelas no Papirus-Dark."
+else
+    warn "papirus-folders não encontrado; as pastas do Papirus ficarão na cor padrão."
+fi
+
 # A aplicação do tema via gsettings fica no post-install.sh: exige a sessão D-Bus gráfica.
 
 if [ ! -d /usr/share/icons/breeze_cursors ]; then
