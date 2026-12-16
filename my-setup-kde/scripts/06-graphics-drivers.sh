@@ -10,7 +10,8 @@
 [ -n "${MY_SETUP_COMMON_LOADED:-}" ] || . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 
 # Espaço mínimo livre em /boot (MB) para o mkinitcpio -P gerar as imagens com NVIDIA.
-NVIDIA_BOOT_MIN_MB=500
+# Pode ser reduzido via ambiente (ex.: NVIDIA_BOOT_MIN_MB=400), por sua conta e risco.
+NVIDIA_BOOT_MIN_MB="${NVIDIA_BOOT_MIN_MB:-500}"
 
 # ---- Funções auxiliares (prefixadas para não colidir com outros scripts) ----
 
@@ -36,15 +37,20 @@ nvidia_check_boot_space() {
 }
 
 nvidia_install_kernel_headers() {
-    local headers=(linux-headers)
+    local headers=()
     local kernel
 
-    # Instala headers apenas dos kernels presentes na máquina.
-    for kernel in linux-lts linux-zen linux-hardened; do
+    # Instala headers apenas dos kernels presentes na máquina (ex.: só linux-lts).
+    for kernel in linux linux-lts linux-zen linux-hardened; do
         if pacman -Q "$kernel" &>/dev/null; then
             headers+=("${kernel}-headers")
         fi
     done
+
+    if [ "${#headers[@]}" -eq 0 ]; then
+        warn "Nenhum kernel conhecido instalado (linux, linux-lts, linux-zen, linux-hardened); instale os headers manualmente."
+        return 0
+    fi
 
     sudo pacman -S --needed --noconfirm "${headers[@]}"
 }
@@ -94,22 +100,31 @@ nvidia_configure_mkinitcpio() {
     ok "Módulos NVIDIA adicionados em $conf: $current"
 }
 
-nvidia_configure_systemd_boot() {
+# /etc/kernel/cmdline é a linha de comando embutida nas UKIs (arch-linux*.efi) pelo
+# mkinitcpio. Vale para systemd-boot e também para GRUB que inicia UKIs (15_uki).
+# Retorna 1 se o arquivo não existir.
+nvidia_configure_kernel_cmdline() {
     local cmdline="/etc/kernel/cmdline"
+
+    [ -s "$cmdline" ] || return 1
+
+    if ! grep -q 'nvidia_drm\.modeset=1' "$cmdline"; then
+        nvidia_backup_file "$cmdline"
+        if grep -q 'nvidia_drm\.modeset=0' "$cmdline"; then
+            sudo sed -i 's/nvidia_drm\.modeset=0/nvidia_drm.modeset=1/' "$cmdline"
+        else
+            sudo sed -i '1s/$/ nvidia_drm.modeset=1/' "$cmdline"
+        fi
+    fi
+    ok "Parâmetro nvidia_drm.modeset=1 configurado em $cmdline (UKI)"
+}
+
+nvidia_configure_systemd_boot() {
     local entry_dir entry
     local configured=0
     local entries=()
 
-    if [ -s "$cmdline" ]; then
-        if ! grep -q 'nvidia_drm\.modeset=1' "$cmdline"; then
-            nvidia_backup_file "$cmdline"
-            if grep -q 'nvidia_drm\.modeset=0' "$cmdline"; then
-                sudo sed -i 's/nvidia_drm\.modeset=0/nvidia_drm.modeset=1/' "$cmdline"
-            else
-                sudo sed -i '1s/$/ nvidia_drm.modeset=1/' "$cmdline"
-            fi
-        fi
-        ok "Parâmetro nvidia_drm.modeset=1 configurado em $cmdline"
+    if nvidia_configure_kernel_cmdline; then
         configured=1
     fi
 
@@ -154,6 +169,9 @@ nvidia_configure_grub() {
         return 1
     fi
 
+    # GRUB com UKI (entrada 15_uki) usa a linha de comando embutida na UKI, não a do grub.cfg.
+    nvidia_configure_kernel_cmdline || true
+
     if grep -q 'nvidia_drm\.modeset=1' "$conf"; then
         ok "nvidia_drm.modeset=1 já presente em $conf"
         return 0
@@ -180,7 +198,11 @@ nvidia_configure_grub() {
 
 nvidia_regenerate_initramfs() {
     step "Regenerando o initramfs..."
-    sudo mkinitcpio -P
+    # Se falhar (ex.: /boot cheio), não mexe no bootloader: as imagens podem estar truncadas.
+    if ! sudo mkinitcpio -P; then
+        err "mkinitcpio -P falhou; o bootloader NÃO foi atualizado. Libere espaço em /boot e rode o script de novo. Não reinicie antes disso."
+        return 1
+    fi
 
     if [ "${BOOTLOADER_CHOICE}" = "systemd-boot" ]; then
         if command -v reinstall-kernels &>/dev/null; then
@@ -247,7 +269,9 @@ if [ "${NVIDIA_CHOICE:-}" = "1050ti" ]; then
         nvidia_configure_grub
     fi
 
-    nvidia_regenerate_initramfs
+    if ! nvidia_regenerate_initramfs; then
+        exit 1
+    fi
 
     ok "Drivers NVIDIA 1050ti instalados (bootloader: ${BOOTLOADER_CHOICE})."
     warn "Reinicie o sistema para carregar os drivers e aplicar o modeset."

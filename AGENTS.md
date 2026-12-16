@@ -15,7 +15,7 @@
 - Hyprland install (Arch only): `cd my-setup-hyprland && ./install.sh`.
 - KDE install (Arch only): `cd my-setup-kde && ./install.sh`.
 - After the first graphical login, run the matching `./post-install.sh` (user systemd services), then `./verify-services.sh` to check them.
-- `GIT_NAME` and `GIT_EMAIL` can pre-seed the Git prompts. `my-setup-kde` also honors `NVIDIA_CHOICE=1050ti|no_nvidia`; `my-setup-hyprland/scripts/00-user-input.sh` currently resets `NVIDIA_CHOICE`, so review it before relying on the env var there. The reboot prompt still reads stdin.
+- `GIT_NAME` and `GIT_EMAIL` can pre-seed the Git prompts. Both variants also honor `NVIDIA_CHOICE=1050ti|no_nvidia` and `BOOTLOADER_CHOICE=systemd-boot|grub` (Hyprland asks for the bootloader only with `1050ti`). The reboot prompt still reads stdin.
 - `my-setup-kde/scripts/06-graphics-drivers.sh` with `1050ti` edits `/etc` and the bootloader configuration (systemd-boot or GRUB, chosen in the script); review the script before running it.
 
 ## Installer structure (both variants)
@@ -50,7 +50,7 @@ Intentional KDE differences:
 
 - Full installation: scripts `00` through `24`, one responsibility per script, named `NN-responsibility.sh` (same convention as KDE). Numbers keep the execution order.
 - Hyprland uses the Lua config (`hyprland.lua`), not `hyprland.conf`. `07-hyprland-session.sh` installs Hyprland and UWSM; `08-nvidia-drivers.sh` copies `hyprland-1050ti.lua` when `NVIDIA_CHOICE=1050ti`; keep both variants in sync (currently they differ only by the NVIDIA env block).
-- `08-nvidia-drivers.sh` installs the NVIDIA drivers; `09-login-greetd.sh` sets up greetd/tuigreet; `10-lock-screen.sh` sets up hyprlock/hypridle.
+- `08-nvidia-drivers.sh` installs the NVIDIA drivers and configures modeset before the graphical session (modprobe, mkinitcpio modules, `nvidia_drm.modeset=1` in systemd-boot/GRUB, `/boot` space check), with the same helpers as KDE's `06-graphics-drivers.sh`; keep them in sync. Like KDE's, it edits `/etc` and the bootloader configuration; `09-login-greetd.sh` sets up greetd/tuigreet; `10-lock-screen.sh` sets up hyprlock/hypridle.
 - `11-waybar-rofi.sh` and `12-dunst.sh` deploy their configs (`waybar/`, `rofi/`, `dunst/dunstrc`). The Dunst style (dark background, yellow details, thin rounded frame) lives in `dunst/dunstrc`, not in the script.
 - Includes Waybar, Rofi, Dunst, Hyprpaper, Materia-dark, GNOME Keyring, UFW and NetworkManager.
 
@@ -67,11 +67,11 @@ Intentional KDE differences:
   - installs `libva-nvidia-driver`, `egl-wayland` and `nvidia-580xx-dkms`/`nvidia-580xx-utils`/`lib32-nvidia-580xx-utils` via YAY;
   - writes `/etc/modprobe.d/nvidia.conf` with `options nvidia_drm modeset=1`;
   - adds the NVIDIA modules to `/etc/mkinitcpio.conf`;
-  - checks at least 500 MB free in `/boot` before changing anything (the `/boot` partition is small and `mkinitcpio -P` fails silently-ish when it fills up);
+  - checks at least 500 MB free in `/boot` before changing anything (override with `NVIDIA_BOOT_MIN_MB`) (the `/boot` partition is small and `mkinitcpio -P` fails silently-ish when it fills up);
   - `00-user-input.sh` asks which bootloader to use (menu `1) systemd-boot 2) GRUB`, or `BOOTLOADER_CHOICE=systemd-boot|grub` via env), right after the NVIDIA choice;
   - `00-user-input.sh` also asks whether to create a GPG key (name/email default to the Git profile; `GPG_CHOICE=yes|no` via env) and an SSH key for GitHub (`SSH_CHOICE=yes|no`); `04-git-aur.sh` creates them;
   - for systemd-boot: adds `nvidia_drm.modeset=1` to `/etc/kernel/cmdline` or `/boot/loader/entries/*.conf`, with backups, and runs `reinstall-kernels` when available;
-  - for GRUB: adds `nvidia_drm.modeset=1` to `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub`, with a backup, and regenerates `/boot/grub/grub.cfg` with `grub-mkconfig`;
+  - for GRUB: adds `nvidia_drm.modeset=1` to `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub` (and to `/etc/kernel/cmdline` when present, for GRUB booting UKIs via `15_uki`), with a backup, and regenerates `/boot/grub/grub.cfg` with `grub-mkconfig`;
   - regenerates initramfs with `mkinitcpio -P`.
 - User services (`obs-v4l2loopback`, `obsidian-sync`) use `default.target`; `post-install.sh` also enables PipeWire and `ssh-agent`, and applies Breeze Dark.
 - Flatpaks: Zed, DBeaver, Discord, Spotify, Anki, Zen, Obsidian, Chrome and Bitwarden. Overrides cover the shared folder, Anki base and Obsidian vault.
