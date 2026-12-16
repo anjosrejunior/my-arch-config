@@ -38,6 +38,15 @@ hl.monitor({
     transform = 3,
 })
 
+-- Monitor de fallback: vale para qualquer saída não listada acima (ex.: a TV).
+-- output vazio = qualquer monitor; modo, posição e escala automáticos.
+hl.monitor({
+    output   = "",
+    mode     = "preferred",
+    position = "auto",
+    scale    = "auto",
+})
+
 ---------------------
 ---- MY PROGRAMS ----
 ---------------------
