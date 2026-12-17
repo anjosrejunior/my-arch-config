@@ -12,6 +12,7 @@
   "auto_install_extensions": {
     "astro": true,
     "biome": true,
+    "csv": true,
     "dockerfile": true,
     "emmet": true,
     "git-firefly": true,
